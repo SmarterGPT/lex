@@ -11,6 +11,8 @@ import type { FrameSearchCriteria, FrameStore } from "../../memory/store/frame-s
 import { resolveFrameStoreBackend } from "../../memory/store/backend.js";
 import { ReadOnlyDatabaseError } from "../../memory/store/read-only-error.js";
 import { normalizeSearchTerms } from "../../memory/store/search-utils.js";
+import { AXErrorException } from "../errors/ax-error.js";
+import { VALIDATION_ERROR_CODES } from "../errors/error-codes.js";
 import {
   resolveConfigResolution,
   type ConfigResolution,
@@ -130,6 +132,50 @@ export interface SessionContext {
     truncated: boolean;
     omittedFrames: number;
   };
+}
+
+export const CONTEXT_BUDGET_TOO_SMALL_CODE = VALIDATION_ERROR_CODES.CONTEXT_BUDGET_TOO_SMALL;
+
+export interface ContextBudgetRetryHint {
+  readonly retryable: true;
+  readonly maxTokens: number;
+  readonly action: string;
+}
+
+/**
+ * Typed failure thrown when `--max-tokens` is smaller than the minimum required
+ * context envelope for the request. Carries exact requested/minimum budgets and
+ * a bounded retry hint while keeping the operation failed.
+ */
+export class ContextBudgetTooSmallError extends AXErrorException {
+  public readonly code = CONTEXT_BUDGET_TOO_SMALL_CODE;
+  public readonly requestedMaxTokens: number;
+  public readonly minimumMaxTokens: number;
+  public readonly retryHint: ContextBudgetRetryHint;
+
+  constructor(requestedMaxTokens: number, minimumMaxTokens: number) {
+    const retryAction = `Retry with --max-tokens ${minimumMaxTokens} or higher.`;
+    const retryHint: ContextBudgetRetryHint = {
+      retryable: true,
+      maxTokens: minimumMaxTokens,
+      action: retryAction,
+    };
+    const message = `--max-tokens ${requestedMaxTokens} is too small for the required context envelope; use at least ${minimumMaxTokens}.`;
+    super(CONTEXT_BUDGET_TOO_SMALL_CODE, message, [retryAction], {
+      requestedMaxTokens,
+      minimumMaxTokens,
+      retryHint,
+    });
+    this.name = "ContextBudgetTooSmallError";
+    this.requestedMaxTokens = requestedMaxTokens;
+    this.minimumMaxTokens = minimumMaxTokens;
+    this.retryHint = retryHint;
+    Object.setPrototypeOf(this, ContextBudgetTooSmallError.prototype);
+  }
+}
+
+export function isContextBudgetTooSmallError(error: unknown): error is ContextBudgetTooSmallError {
+  return error instanceof ContextBudgetTooSmallError;
 }
 
 export interface ContextOptions {
@@ -514,9 +560,7 @@ function fitToBudget(context: SessionContext, format: "json" | "text"): SessionC
   }
 
   if (estimate > context.budget.maxTokens) {
-    throw new Error(
-      `--max-tokens ${context.budget.maxTokens} is too small for the required context envelope; use at least ${estimate}.`
-    );
+    throw new ContextBudgetTooSmallError(context.budget.maxTokens, estimate);
   }
 
   return context;
@@ -845,6 +889,18 @@ export async function context(
     if (options.json) json(result);
     else raw(renderSessionContextText(result));
   } catch (error) {
+    if (isContextBudgetTooSmallError(error)) {
+      if (options.json) {
+        const { json } = await import("./output.js");
+        json({
+          level: "error",
+          code: error.axError.code,
+          message: error.axError.message,
+          data: error.axError,
+        });
+      }
+      throw error;
+    }
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Unable to build Lex session context: ${message}`);
   }
