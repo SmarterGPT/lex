@@ -73,4 +73,13 @@ export {
   type CodeUnit,
   type CodeUnitKind,
   type CodeUnitSpan,
+  // Additive Code Index aliases (#807)
+  CodeUnitSchema as CodeIndexUnitSchema,
+  CodeUnitKindSchema as CodeIndexUnitKindSchema,
+  CodeUnitSpanSchema as CodeIndexUnitSpanSchema,
+  parseCodeUnit as parseCodeIndexUnit,
+  validateCodeUnit as validateCodeIndexUnit,
+  type CodeUnit as CodeIndexUnit,
+  type CodeUnitKind as CodeIndexUnitKind,
+  type CodeUnitSpan as CodeIndexUnitSpan,
 } from "../../atlas/schemas/index.js";

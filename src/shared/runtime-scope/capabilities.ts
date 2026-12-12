@@ -227,6 +227,8 @@ export const MCP_TOOL_ALIASES = Object.freeze({
   lex_timeline: "timeline_show",
   code_atlas: "atlas_analyze",
   lex_code_atlas: "atlas_analyze",
+  code_index: "atlas_analyze",
+  lex_code_index: "atlas_analyze",
   introspect: "system_introspect",
   lex_introspect: "system_introspect",
   get_hints: "hints_get",
