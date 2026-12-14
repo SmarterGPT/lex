@@ -514,6 +514,25 @@ function updateBudgetEstimate(context: SessionContext, format: "json" | "text"):
   return estimate;
 }
 
+/**
+ * The rendered envelope includes its own budget, so a larger budget can grow the
+ * envelope (for example 999 -> 1000 adds a digit). Settle on the smallest budget that
+ * fits the envelope it renders, so retrying at the reported minimum succeeds.
+ */
+function minimumEnvelopeBudget(
+  context: SessionContext,
+  estimate: number,
+  refresh: () => number
+): number {
+  let minimum = estimate;
+  for (;;) {
+    context.budget.maxTokens = minimum;
+    const next = refresh();
+    if (next <= minimum) return minimum;
+    minimum = next;
+  }
+}
+
 function fitToBudget(context: SessionContext, format: "json" | "text"): SessionContext {
   const initiallySelected = context.frames.length;
   const baseWarnings = [...context.warnings];
@@ -560,7 +579,10 @@ function fitToBudget(context: SessionContext, format: "json" | "text"): SessionC
   }
 
   if (estimate > context.budget.maxTokens) {
-    throw new ContextBudgetTooSmallError(context.budget.maxTokens, estimate);
+    throw new ContextBudgetTooSmallError(
+      context.budget.maxTokens,
+      minimumEnvelopeBudget(context, estimate, refresh)
+    );
   }
 
   return context;

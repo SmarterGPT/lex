@@ -935,3 +935,29 @@ test("context throws typed ContextBudgetTooSmallError with computed minimum and 
   assert.strictEqual(retried.budget.maxTokens, caught.minimumMaxTokens);
   assert.ok(retried.budget.estimatedTokens <= caught.minimumMaxTokens);
 });
+
+test("context budget minimum accounts for the budget digits it renders (#865)", async () => {
+  const store = new MemoryFrameStore();
+  const query = "word ".repeat(800);
+  let crossed = 0;
+  for (const json of [true, false]) {
+    for (let length = 1; length <= 8; length += 1) {
+      const branch = "b".repeat(length);
+      let caught: unknown;
+      try {
+        await buildSessionContext({ branch, limit: 1, maxTokens: 999, json, query }, store);
+      } catch (err) {
+        caught = err;
+      }
+      assert.ok(isContextBudgetTooSmallError(caught));
+      if (caught.minimumMaxTokens < 1000) continue;
+      crossed += 1;
+      const retried = await buildSessionContext(
+        { branch, limit: 1, maxTokens: caught.minimumMaxTokens, json, query },
+        store
+      );
+      assert.ok(retried.budget.estimatedTokens <= caught.minimumMaxTokens);
+    }
+  }
+  assert.ok(crossed > 0, "expected at least one minimum to cross the 1000-token digit boundary");
+});
