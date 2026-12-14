@@ -679,10 +679,11 @@ export function createProgram(programOptions: CreateProgramOptionsV1 = {}): Comm
       await instructionsCheck(options);
     });
 
-  // lex code-atlas command
+  // lex code-atlas command (with additive code-index alias, #807)
   program
     .command("code-atlas")
-    .description("Extract code units from repository using static analysis")
+    .alias("code-index")
+    .description("Extract code units from repository using static analysis (Code Index)")
     .option("--repo <path>", "Repository root (default: current directory)")
     .option("--include <pattern>", "Glob pattern for files (default: **/*.{ts,tsx,js,jsx,py})")
     .option("--exclude <pattern>", "Exclude pattern (default: **/node_modules/**)")

@@ -84,6 +84,7 @@ import {
   type TrustedRuntimeScopeBootstrapResultV1,
   type TrustedRuntimeScopeEntrypointGuardV1,
 } from "../../shared/runtime-scope/index.js";
+import { isDeprecatedMcpToolAlias } from "../../shared/runtime-scope/capabilities.js";
 import {
   buildFrameWriteContract,
   createFallbackModuleAttribution,
@@ -895,7 +896,7 @@ export class MCPServer {
     }
 
     // Log deprecation warnings for old tool names (AX-014)
-    if (name in MCP_TOOL_ALIASES) {
+    if (isDeprecatedMcpToolAlias(name)) {
       logger.warn(
         `[MCP] Tool "${name}" is deprecated. Use "${MCP_TOOL_ALIASES[name as keyof typeof MCP_TOOL_ALIASES]}" instead. ` +
           `See ADR-0009 for migration guide.`
