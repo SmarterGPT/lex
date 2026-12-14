@@ -20,7 +20,13 @@ import { SqliteFrameStore } from "@app/memory/store/sqlite/index.js";
 import { DATABASE_SCHEMA_VERSION } from "@app/memory/store/db.js";
 import type { Frame } from "@app/shared/types/frame-schema.js";
 import type { FrameSearchCriteria } from "@app/memory/store/frame-store.js";
-import { buildSessionContext, renderSessionContextText } from "@app/shared/cli/context.js";
+import {
+  buildSessionContext,
+  renderSessionContextText,
+  ContextBudgetTooSmallError,
+  isContextBudgetTooSmallError,
+  CONTEXT_BUDGET_TOO_SMALL_CODE,
+} from "@app/shared/cli/context.js";
 
 const originalStoreBackend = process.env.LEX_STORE;
 const originalDatabaseUrl = process.env.LEX_DATABASE_URL;
@@ -896,4 +902,62 @@ test("context reports an older SQLite store without migrating or changing it", a
   } finally {
     rmSync(projectRoot, { recursive: true, force: true });
   }
+});
+
+test("context throws typed ContextBudgetTooSmallError with computed minimum and retryHint, and retry at minimum succeeds (#865)", async () => {
+  const store = new MemoryFrameStore();
+  let caught: unknown;
+  try {
+    await buildSessionContext({ branch: "main", limit: 1, maxTokens: 256, json: true }, store);
+  } catch (err) {
+    caught = err;
+  }
+  assert.ok(isContextBudgetTooSmallError(caught));
+  assert.ok(caught instanceof ContextBudgetTooSmallError);
+  assert.strictEqual(caught.code, CONTEXT_BUDGET_TOO_SMALL_CODE);
+  assert.strictEqual(caught.code, "CONTEXT_BUDGET_TOO_SMALL");
+  assert.strictEqual(caught.requestedMaxTokens, 256);
+  assert.ok(Number.isInteger(caught.minimumMaxTokens) && caught.minimumMaxTokens > 256);
+  assert.strictEqual(caught.retryHint.retryable, true);
+  assert.strictEqual(caught.retryHint.maxTokens, caught.minimumMaxTokens);
+  assert.strictEqual(caught.axError.code, "CONTEXT_BUDGET_TOO_SMALL");
+  assert.deepStrictEqual(caught.axError.context, {
+    requestedMaxTokens: 256,
+    minimumMaxTokens: caught.minimumMaxTokens,
+    retryHint: caught.retryHint,
+  });
+
+  // Retrying the exact same request at the computed minimum succeeds.
+  const retried = await buildSessionContext(
+    { branch: "main", limit: 1, maxTokens: caught.minimumMaxTokens, json: true },
+    store
+  );
+  assert.strictEqual(retried.budget.maxTokens, caught.minimumMaxTokens);
+  assert.ok(retried.budget.estimatedTokens <= caught.minimumMaxTokens);
+});
+
+test("context budget minimum accounts for the budget digits it renders (#865)", async () => {
+  const store = new MemoryFrameStore();
+  const query = "word ".repeat(800);
+  let crossed = 0;
+  for (const json of [true, false]) {
+    for (let length = 1; length <= 8; length += 1) {
+      const branch = "b".repeat(length);
+      let caught: unknown;
+      try {
+        await buildSessionContext({ branch, limit: 1, maxTokens: 999, json, query }, store);
+      } catch (err) {
+        caught = err;
+      }
+      assert.ok(isContextBudgetTooSmallError(caught));
+      if (caught.minimumMaxTokens < 1000) continue;
+      crossed += 1;
+      const retried = await buildSessionContext(
+        { branch, limit: 1, maxTokens: caught.minimumMaxTokens, json, query },
+        store
+      );
+      assert.ok(retried.budget.estimatedTokens <= caught.minimumMaxTokens);
+    }
+  }
+  assert.ok(crossed > 0, "expected at least one minimum to cross the 1000-token digit boundary");
 });

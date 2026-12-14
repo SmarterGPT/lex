@@ -151,6 +151,8 @@ export const VALIDATION_ERROR_CODES = {
   VALIDATION_OUT_OF_RANGE: "VALIDATION_OUT_OF_RANGE",
   /** Module ID format is invalid */
   VALIDATION_INVALID_MODULE_ID: "VALIDATION_INVALID_MODULE_ID",
+  /** Requested context token budget is smaller than the required envelope */
+  CONTEXT_BUDGET_TOO_SMALL: "CONTEXT_BUDGET_TOO_SMALL",
 } as const;
 
 /**
