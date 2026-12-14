@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createProgram } from "../../../src/shared/cli/index.js";
-import { canonicalMcpToolName } from "../../../src/shared/runtime-scope/capabilities.js";
+import {
+  canonicalMcpToolName,
+  capabilitiesForCliInvocation,
+  isDeprecatedMcpToolAlias,
+  trustedCliOperationFromArgv,
+} from "../../../src/shared/runtime-scope/capabilities.js";
 import * as atlasBarrel from "../../../src/shared/atlas/index.js";
 
 test("CLI exposes code-index alias while retaining code-atlas (#807)", () => {
@@ -25,4 +30,24 @@ test("Code Index schema aliases match legacy CodeUnit exports identically (#807)
   assert.strictEqual(atlasBarrel.CodeIndexUnitSpanSchema, atlasBarrel.CodeUnitSpanSchema);
   assert.strictEqual(atlasBarrel.parseCodeIndexUnit, atlasBarrel.parseCodeUnit);
   assert.strictEqual(atlasBarrel.validateCodeIndexUnit, atlasBarrel.validateCodeUnit);
+});
+
+test("trusted CLI authorization resolves code-index to the code-atlas operation (#807)", () => {
+  assert.strictEqual(trustedCliOperationFromArgv(["node", "lex", "code-index"]), "code-atlas");
+  assert.strictEqual(
+    trustedCliOperationFromArgv(["node", "lex", "--json", "code-index", "--repo", "."]),
+    "code-atlas"
+  );
+  assert.deepStrictEqual(
+    capabilitiesForCliInvocation(["node", "lex", "code-index"]),
+    capabilitiesForCliInvocation(["node", "lex", "code-atlas"])
+  );
+});
+
+test("Code Index MCP names are not reported as deprecated aliases (#807)", () => {
+  assert.strictEqual(isDeprecatedMcpToolAlias("code_index"), false);
+  assert.strictEqual(isDeprecatedMcpToolAlias("lex_code_index"), false);
+  assert.strictEqual(isDeprecatedMcpToolAlias("code_atlas"), true);
+  assert.strictEqual(isDeprecatedMcpToolAlias("lex_code_atlas"), true);
+  assert.strictEqual(isDeprecatedMcpToolAlias("atlas_analyze"), false);
 });

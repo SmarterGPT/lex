@@ -133,6 +133,11 @@ export const TRUSTED_CLI_CONTROL_OPERATIONS = Object.freeze([
   "version",
 ] as const satisfies readonly TrustedCliOperation[]);
 
+/** Additive CLI command aliases resolved to their canonical trusted operation (#807). */
+const TRUSTED_CLI_OPERATION_ALIASES: Readonly<Record<string, TrustedCliOperation>> = Object.freeze({
+  "code-index": "code-atlas",
+});
+
 const CLI_GLOBAL_OPTIONS_WITH_VALUE = new Set(["--diagnostic-level"]);
 const CLI_GLOBAL_OPTIONS = new Set(["--json", "--verbose", "--diagnostic"]);
 const CLI_GROUPS = new Set([
@@ -185,7 +190,11 @@ export function trustedCliOperationFromArgv(argv: readonly string[]): TrustedCli
   if (runtimeArguments.includes("--version") || runtimeArguments.includes("-V")) return "version";
   const tokens = commandTokens(argv);
   if (tokens.length === 0) return "help";
-  const operation = CLI_GROUPS.has(tokens[0] ?? "") ? tokens.join(":") : tokens[0];
+  const command = CLI_GROUPS.has(tokens[0] ?? "") ? tokens.join(":") : tokens[0];
+  const operation =
+    command !== undefined && Object.hasOwn(TRUSTED_CLI_OPERATION_ALIASES, command)
+      ? TRUSTED_CLI_OPERATION_ALIASES[command]
+      : command;
   if (!operation || !(operation in CLI_CAPABILITIES)) {
     throw new UnknownTrustedOperationError("cli", operation ?? "");
   }
@@ -234,6 +243,22 @@ export const MCP_TOOL_ALIASES = Object.freeze({
   get_hints: "hints_get",
   lex_help: "help",
 } as const);
+
+/**
+ * Additive Code Index dispatch names (#807). They resolve through MCP_TOOL_ALIASES
+ * but are new terminology, so they are not reported as deprecated.
+ */
+export const NON_DEPRECATED_MCP_TOOL_ALIASES: ReadonlySet<string> = new Set([
+  "code_index",
+  "lex_code_index",
+]);
+
+/** True when a tool name is a deprecated alias that should trigger a migration warning. */
+export function isDeprecatedMcpToolAlias(toolName: string): boolean {
+  return (
+    Object.hasOwn(MCP_TOOL_ALIASES, toolName) && !NON_DEPRECATED_MCP_TOOL_ALIASES.has(toolName)
+  );
+}
 
 export type CanonicalMcpTool =
   | "frame_create"
