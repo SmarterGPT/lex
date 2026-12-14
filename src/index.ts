@@ -109,9 +109,35 @@ export {
   getAtlasRebuildManager,
   resetAtlasRebuildManager,
   AtlasRebuildManager,
+  // Additive Frame Graph aliases (#808)
+  triggerAtlasRebuild as triggerFrameGraphRebuild,
+  initAtlasRebuildManager as initFrameGraphRebuildManager,
+  getAtlasRebuildManager as getFrameGraphRebuildManager,
+  resetAtlasRebuildManager as resetFrameGraphRebuildManager,
+  AtlasRebuildManager as FrameGraphRebuildManager,
 } from "./shared/atlas/trigger.js";
 export type {
   RebuildResult,
   RebuildCallback,
   AtlasRebuildManagerConfig,
+  RebuildResult as FrameGraphRebuildResult,
+  RebuildCallback as FrameGraphRebuildCallback,
+  AtlasRebuildManagerConfig as FrameGraphRebuildManagerConfig,
 } from "./shared/atlas/trigger.js";
+export {
+  AtlasRebuildQueue as FrameGraphRebuildQueue,
+  createAtlasRebuildQueue as createFrameGraphRebuildQueue,
+} from "./shared/atlas/queue.js";
+export type {
+  AtlasRebuildCallbacks as FrameGraphRebuildCallbacks,
+  AtlasRebuildQueueConfig as FrameGraphRebuildQueueConfig,
+} from "./shared/atlas/queue.js";
+export {
+  rebuildAtlas as rebuildFrameGraph,
+  type Atlas as FrameGraph,
+  type AtlasNode as FrameGraphNode,
+} from "./shared/atlas/rebuild.js";
+export {
+  validateAtlas as validateFrameGraph,
+  type ValidationResult as FrameGraphValidationResult,
+} from "./shared/atlas/validate.js";

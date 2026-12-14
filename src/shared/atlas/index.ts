@@ -45,6 +45,14 @@ export {
   type AtlasRebuildQueueConfig,
 } from "./queue.js";
 
+// Additive Frame Graph queue aliases (#808)
+export {
+  AtlasRebuildQueue as FrameGraphRebuildQueue,
+  createAtlasRebuildQueue as createFrameGraphRebuildQueue,
+  type AtlasRebuildCallbacks as FrameGraphRebuildCallbacks,
+  type AtlasRebuildQueueConfig as FrameGraphRebuildQueueConfig,
+} from "./queue.js";
+
 // Export Frame Graph rebuild trigger API through legacy Atlas names (LEX-108)
 export {
   AtlasRebuildManager,
@@ -59,9 +67,34 @@ export {
   type AtlasRebuildManagerConfig,
 } from "./trigger.js";
 
-// Export Frame Graph rebuild and validation utilities
-export { rebuildAtlas, type Atlas, type AtlasNode } from "./rebuild.js";
-export { validateAtlas, checkReachability, type ValidationResult } from "./validate.js";
+// Additive Frame Graph manager/trigger aliases (#808)
+export {
+  AtlasRebuildManager as FrameGraphRebuildManager,
+  initAtlasRebuildManager as initFrameGraphRebuildManager,
+  getAtlasRebuildManager as getFrameGraphRebuildManager,
+  triggerAtlasRebuild as triggerFrameGraphRebuild,
+  resetAtlasRebuildManager as resetFrameGraphRebuildManager,
+  type RebuildResult as FrameGraphRebuildResult,
+  type RebuildCallback as FrameGraphRebuildCallback,
+  type AtlasRebuildManagerConfig as FrameGraphRebuildManagerConfig,
+} from "./trigger.js";
+
+// Export Frame Graph rebuild and validation utilities (legacy + additive Frame Graph aliases, #808)
+export {
+  rebuildAtlas,
+  rebuildAtlas as rebuildFrameGraph,
+  type Atlas,
+  type Atlas as FrameGraph,
+  type AtlasNode,
+  type AtlasNode as FrameGraphNode,
+} from "./rebuild.js";
+export {
+  validateAtlas,
+  validateAtlas as validateFrameGraph,
+  checkReachability,
+  type ValidationResult,
+  type ValidationResult as FrameGraphValidationResult,
+} from "./validate.js";
 
 // Export Code Index schemas through legacy Code Atlas names (Layer 0)
 export {
